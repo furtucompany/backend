@@ -39,6 +39,7 @@ Each repo becomes its own AletCloud **app**. AletCloud builds the repo's Dockerf
    DATABASE_SSL=prefer                          # TLS when the database offers it
    DATABASE_POOL_MAX=5                          # the Solo database allows 10 connections
    SEED_ON_START=true                           # first deploy only, see step 6
+   BP_NODE_RUN_SCRIPTS=build                    # buildpacks: compile the API before starting it
    SEED_ADMIN_EMAIL=<owner's email>
    SEED_ADMIN_PASSWORD=<a long temporary password, 10+ characters>
    ```
@@ -68,21 +69,34 @@ Enquiry alerts go to the **Settings → Enquiry alerts to** address.
 ## 4. Website: `furtuweb`
 
 1. **New app:** create it from `furtucompany/furtuweb`, as a web service.
-2. **Environment variables:**
+2. **Environment variables.** AletCloud builds with Cloud Native Buildpacks, not the Dockerfile, so the `NEXT_PUBLIC_*` addresses must be set here: they are compiled in at build time.
    ```
    API_URL=https://furtu-api.app.aletcloud.com
+   NEXT_PUBLIC_API_URL=https://furtu-api.app.aletcloud.com
+   NEXT_PUBLIC_SITE_URL=https://furtuweb.app.aletcloud.com
+   NEXT_PUBLIC_MEDIA_URL=https://s3.aletcloud.com
+   BP_NODE_RUN_SCRIPTS=build
    REVALIDATE_SECRET=<same value as the API>
    ```
+   With your own domain, use those addresses instead (see "Custom domain").
 3. **Deploy.**
 4. **Check:**
-   - `https://furtuweb.app.aletcloud.com` shows the products.
+   - The website address shows the products.
    - Hiding a product in the admin removes it from the website within a second or two.
    - Sending the quote form makes an enquiry appear in the admin.
 
 ## 5. Admin: `furtu-admin`
 
-1. **New app:** create it from `furtucompany/admin`. No environment variables are needed.
-2. Open `https://furtu-admin.app.aletcloud.com`, sign in with the seed account, then change the password (**Account**) and turn on two-step login.
+1. **New app:** create it from `furtucompany/admin`, as a web service (the free Solo plan is enough).
+2. **Environment variables** (compiled in at build time, like the website's):
+   ```
+   VITE_API_URL=https://furtu-api.app.aletcloud.com
+   VITE_WEB_URL=https://furtuweb.app.aletcloud.com
+   STORAGE_ORIGIN=https://s3.aletcloud.com
+   BP_NODE_RUN_SCRIPTS=build
+   ```
+   After the deploy, the build log should print `[furtu-admin] API <your API address>`. If it shows a different address, the variables did not reach the build.
+3. Open the admin address, sign in with the seed account, then change the password (**Account**) and turn on two-step login.
 
 ## 6. Staff accounts when nobody can sign in
 
@@ -106,13 +120,14 @@ Administrators add staff, reset passwords and turn off someone's two-step login 
 - **Rollback:** redeploy the previous commit from the app's deploy history.
 - **Backups:** besides the database plan's backups, an administrator can download a full JSON copy from **System** at any time (photos stay in the bucket).
 
-## Custom domain (later)
+## Custom domain
 
-With your own domain, use `furtutrading.com` for the website and `api.` and `admin.` subdomains for the other two apps:
-1. **Add the domains:** in each app's settings, add its domain, then add the TXT and A (or CNAME) records AletCloud shows.
-2. **Update the API's variables:** change `PUBLIC_API_URL`, `WEB_URL`, `ADMIN_URL` and `WEB_REVALIDATE_URL`.
-3. **Update the frontend defaults:** change the address defaults in the website and admin Dockerfiles (`NEXT_PUBLIC_*`, `VITE_*`), and redeploy.
-4. Staff sign in again afterwards (the sign-in cookie belongs to the API's address).
+Furtu uses **furtu.org**: the website on `furtu.org`, the API on `api.furtu.org` and the admin on `admin.furtu.org`.
+1. **Add the domains:** in each app's settings, add its domain (`furtuweb`: `furtu.org` and `www.furtu.org`), then add the TXT and A (or CNAME) records AletCloud shows at the domain's DNS provider.
+2. **API variables:** `PUBLIC_API_URL=https://api.furtu.org`, `WEB_URL=https://furtu.org`, `ADMIN_URL=https://admin.furtu.org`, `WEB_REVALIDATE_URL=https://furtu.org/api/revalidate`.
+3. **Website variables:** `API_URL` and `NEXT_PUBLIC_API_URL` = `https://api.furtu.org`, `NEXT_PUBLIC_SITE_URL=https://furtu.org`.
+4. **Admin variables:** `VITE_API_URL=https://api.furtu.org`, `VITE_WEB_URL=https://furtu.org`.
+5. Redeploy all three. `admin.furtu.org` and `api.furtu.org` are the same site, so the sign-in cookie works. Staff sign in again after a domain change (the cookie belongs to the API's address).
 
 ## Costs (AletCloud list prices, before VAT)
 
