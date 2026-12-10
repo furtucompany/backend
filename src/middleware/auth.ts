@@ -3,7 +3,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../db';
-import { env, isProd } from '../env';
+import { env, secureCookies } from '../env';
 import { ApiError } from '../lib/errors';
 import { SESSION_COOKIE, SESSION_DAYS, signSession, verifySession } from '../lib/session-token';
 
@@ -16,7 +16,7 @@ export type AuthEnv = { Variables: { user: CurrentUser } };
  */
 export const cookieOptions = (maxAge: number) => ({
   httpOnly: true,
-  secure: isProd,
+  secure: secureCookies,
   sameSite: 'Lax' as const,
   path: '/',
   maxAge,
@@ -27,7 +27,7 @@ export async function createSession(c: Context, user: { id: number; sessionVersi
 }
 
 export function destroySession(c: Context) {
-  deleteCookie(c, SESSION_COOKIE, { path: '/', secure: isProd });
+  deleteCookie(c, SESSION_COOKIE, { path: '/', secure: secureCookies });
 }
 
 /** The signed-in staff member, checked against the database (a changed password or sign-out-everywhere ends old sessions). */

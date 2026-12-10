@@ -6,7 +6,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import QRCode from 'qrcode';
 import { db, schema } from '../db';
 import type { User } from '../db/schema';
-import { env, isProd } from '../env';
+import { env, secureCookies } from '../env';
 import { logActivity } from '../lib/activity';
 import { ApiError, invalid } from '../lib/errors';
 import { clientIp, rateLimit, resetRateLimit } from '../lib/rate-limit';
@@ -122,7 +122,7 @@ authRoutes.openapi(
       current = { ...user, recoveryCodes: left };
       note = `Signed in with a recovery code (${left.length} left)`;
     }
-    deleteCookie(c, PENDING_COOKIE, { path: '/', secure: isProd });
+    deleteCookie(c, PENDING_COOKIE, { path: '/', secure: secureCookies });
     await resetRateLimit(`2fa:${pending.uid}`);
     await finishLogin(c, current, note);
     return c.json({ step: 'done' as const, user: me(current) }, 200);
@@ -255,7 +255,7 @@ authRoutes.openapi(
       .update(schema.users)
       .set({ totpSecret: seal(secret), totpLastStep: step, recoveryCodes: codes.map(hashRecoveryCode) })
       .where(eq(schema.users.id, user.id));
-    deleteCookie(c, SETUP_COOKIE, { path: '/', secure: isProd });
+    deleteCookie(c, SETUP_COOKIE, { path: '/', secure: secureCookies });
     await logActivity(user, 'Turned on two-step login');
     return c.json({ ok: true as const, message: 'Two-step login is on.', codes }, 200);
   },

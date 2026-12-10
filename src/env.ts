@@ -87,3 +87,5 @@ function load(): Env {
 
 export const env = load();
 export const isProd = env.NODE_ENV === 'production';
+/** Cookies get the Secure flag in production, and whenever the API is served over HTTPS (buildpack hosts may not set NODE_ENV). */
+export const secureCookies = isProd || env.PUBLIC_API_URL.startsWith('https://');
