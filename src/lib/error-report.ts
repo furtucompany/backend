@@ -25,7 +25,8 @@ export async function recordError(r: ErrorReport) {
       })
       .returning({ count: schema.errorLog.count });
     log.error('reported error', { source: r.source, message, path, count: row?.count });
-    if (env.ERROR_WEBHOOK_URL && row?.count === 1) {
+    // only server errors ping: browser reports are unauthenticated, so anyone could send them
+    if (env.ERROR_WEBHOOK_URL && r.source === 'server' && row?.count === 1) {
       await fetch(env.ERROR_WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

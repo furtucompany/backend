@@ -48,6 +48,8 @@ describe('TOTP codes', () => {
     expect(verifyCode(RFC_SECRET, `${c.slice(0, 3)} ${c.slice(3)}`, 0, now)).not.toBeNull();
     expect(verifyCode(RFC_SECRET, '12345', 0, now)).toBeNull();
     expect(verifyCode(RFC_SECRET, 'abcdef', 0, now)).toBeNull();
+    // an undecryptable (empty) secret never accepts a code, even the one an empty key would give
+    expect(verifyCode('', codeAt('', stepAt(now)), 0, now)).toBeNull();
   });
 
   it('makes 160-bit secrets and a valid otpauth link', () => {

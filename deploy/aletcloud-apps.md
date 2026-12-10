@@ -4,9 +4,9 @@ Each repo becomes its own AletCloud **app**. AletCloud builds the repo's Dockerf
 
 | App name (use these exactly) | Repo | Address | Type |
 |---|---|---|---|
-| `furtu-api` | furtucompany/backend | `https://furtu-api.app.aletcloud.com` | Web service |
-| `furtuweb` | furtucompany/furtuweb | `https://furtuweb.app.aletcloud.com` | Web service |
-| `furtu-admin` | furtucompany/admin | `https://furtu-admin.app.aletcloud.com` | Web service |
+| `furtu-api` | furtucompany/backend | `https://api.furtu.org` | Web service |
+| `furtuweb` | furtucompany/furtuweb | `https://furtu.org` | Web service |
+| `furtu-admin` | furtucompany/admin | `https://admin.furtu.org` | Web service |
 
 **Why the names matter:** the website and admin Dockerfiles have these addresses built in as defaults. If a name is taken, or AletCloud gives an app a different address, change the defaults in that repo's Dockerfile (`NEXT_PUBLIC_*` / `VITE_*`) and the matching variables below, then redeploy.
 
@@ -30,10 +30,10 @@ Each repo becomes its own AletCloud **app**. AletCloud builds the repo's Dockerf
 3. **Environment variables:** generate the two secrets on your computer with `openssl rand -base64 32` and `openssl rand -hex 24`.
 
    ```
-   PUBLIC_API_URL=https://furtu-api.app.aletcloud.com
-   WEB_URL=https://furtuweb.app.aletcloud.com
-   ADMIN_URL=https://furtu-admin.app.aletcloud.com
-   WEB_REVALIDATE_URL=https://furtuweb.app.aletcloud.com/api/revalidate
+   PUBLIC_API_URL=https://api.furtu.org
+   WEB_URL=https://furtu.org
+   ADMIN_URL=https://admin.furtu.org
+   WEB_REVALIDATE_URL=https://furtu.org/api/revalidate
    SESSION_SECRET=<openssl rand -base64 32>     # signs sign-in cookies, encrypts the saved mail password and two-step secrets
    REVALIDATE_SECRET=<openssl rand -hex 24>     # the website needs the same value
    DATABASE_SSL=prefer                          # TLS when the database offers it
@@ -49,7 +49,7 @@ Each repo becomes its own AletCloud **app**. AletCloud builds the repo's Dockerf
    - applies database migrations (every deploy)
    - because of `SEED_ON_START=true`: adds the starting products, coffee origins, tea grades, FAQs, contact settings, the website's own photos (media library) and the first administrator, skipping anything that exists
    - makes the bucket's photos publicly readable
-5. **Check:** open `https://furtu-api.app.aletcloud.com/health`. It should show `{"status":"ok",…}`. The API explorer is at `/docs`.
+5. **Check:** open `https://api.furtu.org/health`. It should show `{"status":"ok",…}`. The API explorer is at `/docs`.
 6. **After the first successful deploy:** delete `SEED_ADMIN_PASSWORD` and set `SEED_ON_START=false`.
 
 **Photos upload but don't show.** The bucket's public address is assumed to be `<endpoint>/<bucket>`, e.g. `https://s3.aletcloud.com/furtu-media`. If AletCloud shows a different public URL, set `S3_PUBLIC_URL` to it on the API **and** `NEXT_PUBLIC_MEDIA_URL` on the website. Set it before staff upload photos: each uploaded photo's full address is saved in the content.
@@ -71,14 +71,13 @@ Enquiry alerts go to the **Settings → Enquiry alerts to** address.
 1. **New app:** create it from `furtucompany/furtuweb`, as a web service.
 2. **Environment variables.** AletCloud builds with Cloud Native Buildpacks, not the Dockerfile, so the `NEXT_PUBLIC_*` addresses must be set here: they are compiled in at build time.
    ```
-   API_URL=https://furtu-api.app.aletcloud.com
-   NEXT_PUBLIC_API_URL=https://furtu-api.app.aletcloud.com
-   NEXT_PUBLIC_SITE_URL=https://furtuweb.app.aletcloud.com
+   API_URL=https://api.furtu.org
+   NEXT_PUBLIC_API_URL=https://api.furtu.org
+   NEXT_PUBLIC_SITE_URL=https://furtu.org
    NEXT_PUBLIC_MEDIA_URL=https://s3.aletcloud.com
    BP_NODE_RUN_SCRIPTS=build
    REVALIDATE_SECRET=<same value as the API>
    ```
-   With your own domain, use those addresses instead (see "Custom domain").
 3. **Deploy.**
 4. **Check:**
    - The website address shows the products.
@@ -90,8 +89,8 @@ Enquiry alerts go to the **Settings → Enquiry alerts to** address.
 1. **New app:** create it from `furtucompany/admin`, as a web service (the free Solo plan is enough).
 2. **Environment variables** (compiled in at build time, like the website's):
    ```
-   VITE_API_URL=https://furtu-api.app.aletcloud.com
-   VITE_WEB_URL=https://furtuweb.app.aletcloud.com
+   VITE_API_URL=https://api.furtu.org
+   VITE_WEB_URL=https://furtu.org
    STORAGE_ORIGIN=https://s3.aletcloud.com
    BP_NODE_RUN_SCRIPTS=build
    ```

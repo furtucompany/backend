@@ -68,7 +68,11 @@ authRoutes.openapi(
   async (c) => {
     const input = c.req.valid('json');
     const email = input.email.trim().toLowerCase();
-    const key = `login:${clientIp(c.req.raw.headers, env.TRUSTED_PROXY_HOPS)}:${email}`;
+    const ip = clientIp(c.req.raw.headers, env.TRUSTED_PROXY_HOPS);
+    // per address across all emails first, so trying many emails can't keep the server busy hashing
+    const perIp = await rateLimit(`login-ip:${ip}`, 30, 15 * 60 * 1000);
+    if (!perIp.ok) throw tooMany(c, perIp.retryAfter);
+    const key = `login:${ip}:${email}`;
     const limit = await rateLimit(key, 5, 15 * 60 * 1000);
     if (!limit.ok) throw tooMany(c, limit.retryAfter);
 
@@ -77,6 +81,7 @@ authRoutes.openapi(
     if (!user || !ok) throw new ApiError(401, 'unauthorized', 'Email or password is incorrect.');
 
     await resetRateLimit(key);
+    await resetRateLimit(`login-ip:${ip}`);
     // two-step login: the password was right; now ask for the authenticator code
     if (user.totpSecret) {
       setCookie(c, PENDING_COOKIE, await signPending({ uid: user.id, v: user.sessionVersion }), cookieOptions(5 * 60));

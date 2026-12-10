@@ -43,23 +43,23 @@ export function createApp() {
   });
   app.use('*', secureHeaders({ crossOriginResourcePolicy: 'same-site', xFrameOptions: 'DENY' }));
 
+  // The website and the admin may call the API from the browser. Only the admin's address gets
+  // credentialed CORS: a script running on the website can never read a staff member's responses.
+  // CORS runs before the body limit, so a too-large request still gets a readable 413.
+  const corsBase = {
+    allowHeaders: ['Content-Type', 'Authorization'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    exposeHeaders: ['Content-Disposition', 'Retry-After'],
+    maxAge: 600,
+  };
+  const adminCors = cors({ ...corsBase, origin: env.ADMIN_URL, credentials: true });
+  const publicCors = cors({ ...corsBase, origin: env.WEB_URL, credentials: false });
+  app.use('*', (c, next) => (c.req.header('Origin') === env.ADMIN_URL ? adminCors(c, next) : publicCors(c, next)));
+
   // 256 KB is plenty for any JSON body; photo uploads get their own, larger limit
   const small = bodyLimit({ maxSize: 256 * 1024, onError: (c) => c.json(errorBody('too_large', 'Request too large'), 413) });
   const upload = bodyLimit({ maxSize: UPLOAD_BODY_LIMIT, onError: (c) => c.json(errorBody('too_large', 'Upload up to 12 photos of 8 MB or less at a time.'), 413) });
   app.use('*', (c, next) => (c.req.method === 'POST' && c.req.path === '/v1/admin/media' ? upload(c, next) : small(c, next)));
-
-  // The website and the admin may call the API from the browser. Only the admin sends cookies.
-  app.use(
-    '*',
-    cors({
-      origin: [env.WEB_URL, env.ADMIN_URL],
-      credentials: true,
-      allowHeaders: ['Content-Type', 'Authorization'],
-      allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      exposeHeaders: ['Content-Disposition', 'Retry-After'],
-      maxAge: 600,
-    }),
-  );
 
   // cookie-authenticated routes only accept changes sent from the admin's own address (CSRF)
   app.use('/v1/admin/*', requireAdminOrigin);

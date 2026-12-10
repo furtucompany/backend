@@ -25,12 +25,16 @@ describe('app', () => {
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
-  it('lets only the website and the admin call it from a browser, with cookies', async () => {
+  it('lets only the website and the admin call it from a browser; only the admin with cookies', async () => {
     const ok = await app.request('/v1/products', { method: 'OPTIONS', headers: { Origin: ADMIN, 'Access-Control-Request-Method': 'GET' } });
     expect(ok.headers.get('access-control-allow-origin')).toBe(ADMIN);
     expect(ok.headers.get('access-control-allow-credentials')).toBe('true');
     const web = await app.request('/v1/products', { method: 'OPTIONS', headers: { Origin: 'http://localhost:3100', 'Access-Control-Request-Method': 'POST' } });
     expect(web.headers.get('access-control-allow-origin')).toBe('http://localhost:3100');
+    expect(web.headers.get('access-control-allow-credentials')).toBeNull();
+    // the website's address never gets credentialed access to staff routes
+    const webAdmin = await app.request('/v1/admin/products', { method: 'OPTIONS', headers: { Origin: 'http://localhost:3100', 'Access-Control-Request-Method': 'GET' } });
+    expect(webAdmin.headers.get('access-control-allow-credentials')).toBeNull();
     const evil = await app.request('/v1/products', { method: 'OPTIONS', headers: { Origin: 'https://evil.example', 'Access-Control-Request-Method': 'GET' } });
     expect(evil.headers.get('access-control-allow-origin')).toBeNull();
   });
@@ -57,5 +61,11 @@ describe('app', () => {
   it('refuses oversized JSON bodies', async () => {
     const res = await app.request('/v1/enquiries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'x'.repeat(300_000) }) });
     expect(res.status).toBe(413);
+  });
+
+  it('lets the website read a too-large answer (CORS headers on the 413)', async () => {
+    const res = await app.request('/v1/enquiries', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:3100' }, body: JSON.stringify({ message: 'x'.repeat(300_000) }) });
+    expect(res.status).toBe(413);
+    expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:3100');
   });
 });

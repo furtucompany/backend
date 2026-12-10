@@ -11,8 +11,8 @@ export type CurrentUser = { id: number; email: string; name: string; role: 'admi
 export type AuthEnv = { Variables: { user: CurrentUser } };
 
 /**
- * Cookies set by the API on its own address. The admin (another *.app.aletcloud.com address, or
- * admin.<domain>) is the same site, so SameSite=Lax cookies travel with its credentialed requests.
+ * Cookies set by the API on its own address. The admin (admin.furtu.org next to api.furtu.org)
+ * is the same site, so SameSite=Lax cookies travel with its credentialed requests.
  */
 export const cookieOptions = (maxAge: number) => ({
   httpOnly: true,

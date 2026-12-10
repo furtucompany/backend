@@ -24,7 +24,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4100),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 
-  /** Public URL of this API, e.g. https://furtu-api.app.aletcloud.com (docs, links in emails). */
+  /** Public URL of this API, e.g. https://api.furtu.org (docs, links in emails). */
   PUBLIC_API_URL: origin,
   /** The public website and the staff dashboard. Also the CORS allow-list. */
   WEB_URL: origin,

@@ -60,6 +60,9 @@ export function codeAt(secret: string, step: number): string {
  * so the caller can refuse it next time (each code works once), or null.
  */
 export function verifyCode(secret: string, code: string, lastStep = 0, now = Date.now()): number | null {
+  // an empty secret (e.g. one that can no longer be decrypted after SESSION_SECRET changed) would
+  // make every code predictable: refuse it, so only recovery codes work until two-step is set up again
+  if (!secret) return null;
   const digits = code.replace(/\s/g, '');
   if (!/^\d{6}$/.test(digits)) return null;
   const current = stepAt(now);

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { asc, eq, max } from 'drizzle-orm';
 import { db, schema } from '../db';
@@ -256,6 +257,13 @@ publicRoutes.openapi(
   },
 );
 
+/** Constant-time comparison for the shared server secret */
+function sameSecret(given: string, expected: string) {
+  const a = createHash('sha256').update(given).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
 /* ── Error reports ───────────────────────────────────── */
 
 const ReportBody = z
@@ -301,7 +309,7 @@ publicRoutes.openapi(
     const parsed = ReportBody.safeParse(raw);
     if (!parsed.success) throw invalid(fieldErrors(parsed.error), 'Please check the highlighted fields.');
     const input = parsed.data;
-    const fromServer = input.source === 'server' && c.req.header('authorization') === `Bearer ${env.REVALIDATE_SECRET}`;
+    const fromServer = input.source === 'server' && sameSecret(c.req.header('authorization') ?? '', `Bearer ${env.REVALIDATE_SECRET}`);
     if (!fromServer) {
       const limit = await rateLimit(`report:${ip(c.req.raw.headers)}`, 20, 10 * 60 * 1000);
       if (!limit.ok) throw new ApiError(429, 'rate_limited', 'Too many reports.');
