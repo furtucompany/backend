@@ -20,15 +20,31 @@ export const OkSchema = z.object({ ok: z.literal(true) }).openapi('Ok');
 /** An action that went through, with a message to show staff (or visitors) */
 export const OkMessageSchema = z.object({ ok: z.literal(true), message: z.string() }).openapi('OkMessage');
 
-export const IdParam = z.object({ id: z.coerce.number().int().positive().openapi({ param: { name: 'id', in: 'path' }, type: 'integer' }) });
-export const SlugParam = z.object({ slug: z.string().max(80).openapi({ param: { name: 'slug', in: 'path' } }) });
+export const IdParam = z.object({
+  id: z.coerce
+    .number()
+    .int()
+    .positive()
+    .openapi({ param: { name: 'id', in: 'path' }, type: 'integer' }),
+});
+export const SlugParam = z.object({
+  slug: z
+    .string()
+    .max(80)
+    .openapi({ param: { name: 'slug', in: 'path' } }),
+});
 export const BlockIdParam = z.object({
   id: z
     .string()
     .regex(/^[a-f0-9]{8}$/)
     .openapi({ param: { name: 'id', in: 'path' }, example: 'ab12cd34' }),
 });
-export const SectionKeyParam = z.object({ key: z.string().max(40).openapi({ param: { name: 'key', in: 'path' }, example: 'hero' }) });
+export const SectionKeyParam = z.object({
+  key: z
+    .string()
+    .max(40)
+    .openapi({ param: { name: 'key', in: 'path' }, example: 'hero' }),
+});
 
 const date = z.iso.datetime();
 export const DirectionSchema = z.enum(['export', 'import']).openapi('Direction');
@@ -54,21 +70,34 @@ export const PublicProductSchema = z
   .openapi('PublicProduct');
 
 export const BlockSchema = z
-  .object({ id: z.string(), type: z.string(), visible: z.boolean(), name: z.string(), anchor: z.string(), background: z.string().optional() })
+  .object({
+    id: z.string(),
+    type: z.string(),
+    visible: z.boolean(),
+    name: z.string(),
+    anchor: z.string(),
+    background: z.string().optional(),
+  })
   .catchall(z.unknown())
   .openapi('Block');
 
 export const PageLayoutSchema = z.object({ order: z.array(z.string()), blocks: z.record(z.string(), BlockSchema) }).openapi('PageLayout');
 
-export const SiteSchema = z
-  .object({ page: PageLayoutSchema })
-  .catchall(z.unknown())
-  .openapi('Site', {
-    description: 'Every content section (keys of src/content/sections.ts, defaults filled in) plus the home-page layout. Typed by src/content/defaults.ts.',
-  });
+export const SiteSchema = z.object({ page: PageLayoutSchema }).catchall(z.unknown()).openapi('Site', {
+  description:
+    'Every content section (keys of src/content/sections.ts, defaults filled in) plus the home-page layout. Typed by src/content/defaults.ts.',
+});
 
 export const OriginSchema = z
-  .object({ id: z.int(), name: z.string(), process: z.string(), altitude: z.string(), grades: z.string(), profile: z.string(), sortOrder: z.int() })
+  .object({
+    id: z.int(),
+    name: z.string(),
+    process: z.string(),
+    altitude: z.string(),
+    grades: z.string(),
+    profile: z.string(),
+    sortOrder: z.int(),
+  })
   .openapi('Origin');
 export const TeaGradeSchema = z
   .object({ id: z.int(), direction: DirectionSchema, grade: z.string(), type: z.string(), bestFor: z.string(), sortOrder: z.int() })
@@ -78,7 +107,12 @@ export const FaqSchema = z
   .openapi('Faq');
 
 export const ListsSchema = z
-  .object({ origins: z.array(OriginSchema), teaExport: z.array(TeaGradeSchema), teaImport: z.array(TeaGradeSchema), faqs: z.array(FaqSchema) })
+  .object({
+    origins: z.array(OriginSchema),
+    teaExport: z.array(TeaGradeSchema),
+    teaImport: z.array(TeaGradeSchema),
+    faqs: z.array(FaqSchema),
+  })
   .openapi('Lists');
 
 export const SettingsSchema = z.record(z.string(), z.string()).openapi('Settings', {
@@ -110,7 +144,16 @@ export const TwoStepSetupSchema = z
   })
   .openapi('TwoStepSetup');
 
-export const RecoveryCodesSchema = z.object({ ok: z.literal(true), message: z.string(), codes: z.array(z.string()) }).openapi('RecoveryCodes');
+export const RecoveryCodesSchema = z
+  .object({ ok: z.literal(true), message: z.string(), codes: z.array(z.string()) })
+  .openapi('RecoveryCodes');
+
+export const SitemapSchema = z
+  .object({
+    content: date.nullable().openapi({ description: 'When any website content was last saved (null: never edited)' }),
+    products: z.array(z.object({ slug: z.string(), at: date.nullable() })),
+  })
+  .openapi('Sitemap');
 
 /* ── Admin ───────────────────────────────────────────── */
 
@@ -185,9 +228,11 @@ export const AdminListsSchema = z
   .object({ origins: z.array(OriginSchema), teaGrades: z.array(TeaGradeSchema), faqs: z.array(FaqSchema) })
   .openapi('AdminLists');
 
-const FieldSchema: z.ZodType = z.lazy(() => z.record(z.string(), z.unknown())).openapi('Field', {
-  description: 'A content field (src/content/fields.ts `Field`): type, key, label, hint, max, options, fields…',
-});
+const FieldSchema: z.ZodType = z
+  .lazy(() => z.record(z.string(), z.unknown()))
+  .openapi('Field', {
+    description: 'A content field (src/content/fields.ts `Field`): type, key, label, hint, max, options, fields…',
+  });
 
 export const SectionDefSchema = z
   .object({
@@ -259,7 +304,9 @@ export const SectionDetailSchema = z
   })
   .openapi('SectionDetail');
 
-export const SavedSectionSchema = z.object({ ok: z.literal(true), message: z.string(), data: z.record(z.string(), z.unknown()) }).openapi('SavedSection');
+export const SavedSectionSchema = z
+  .object({ ok: z.literal(true), message: z.string(), data: z.record(z.string(), z.unknown()) })
+  .openapi('SavedSection');
 export const LayoutResultSchema = z.object({ ok: z.literal(true), message: z.string(), id: z.string().optional() }).openapi('LayoutResult');
 
 export const MediaItemSchema = z
@@ -292,7 +339,9 @@ export const EnquiryListSchema = z
     perPage: z.int(),
     counts: z.record(z.string(), z.int()).openapi({ description: 'Enquiries per status (all, not just the filtered ones)' }),
     all: z.int(),
-    intents: z.array(z.string()).openapi({ description: 'Enquiry types for the filter: those offered now, plus older ones still in the data' }),
+    intents: z
+      .array(z.string())
+      .openapi({ description: 'Enquiry types for the filter: those offered now, plus older ones still in the data' }),
   })
   .openapi('EnquiryList');
 

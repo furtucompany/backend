@@ -319,6 +319,45 @@
         },
         "description": "email, phone, whatsapp (digits only), address, hours, linkedin, facebook, telegram"
       },
+      "Sitemap": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When any website content was last saved (null: never edited)"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "slug",
+                "at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "content",
+          "products"
+        ]
+      },
       "OkMessage": {
         "type": "object",
         "properties": {
@@ -2174,6 +2213,26 @@
         }
       }
     },
+    "/v1/sitemap": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Last-changed dates for sitemap.xml: website content overall, and each published product",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sitemap"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/enquiries": {
       "post": {
         "tags": [
@@ -2283,11 +2342,17 @@
         "summary": "Report an error seen in a browser, or on the website server",
         "description": "Shown in the admin under System. The website server reports its own errors with the shared secret.",
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ErrorReportInput"
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "description": "The same JSON object, sent as text"
               }
             }
           }
@@ -4356,10 +4421,7 @@
                       "format": "binary"
                     }
                   }
-                },
-                "required": [
-                  "files"
-                ]
+                }
               }
             }
           }

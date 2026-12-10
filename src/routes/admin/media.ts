@@ -44,15 +44,16 @@ adminMediaRoutes.openapi(
     responses: { 200: json(z.array(MediaItemSchema)), ...errors(401) },
   }),
   async (c) => {
-    const [rows, usage] = await Promise.all([db.select().from(schema.media).orderBy(desc(schema.media.kind), desc(schema.media.id)), mediaUsage()]);
+    const [rows, usage] = await Promise.all([
+      db.select().from(schema.media).orderBy(desc(schema.media.kind), desc(schema.media.id)),
+      mediaUsage(),
+    ]);
     return c.json(
       rows.map((r) => toItem(r, usage)),
       200,
     );
   },
 );
-
-
 
 adminMediaRoutes.openapi(
   createRoute({
@@ -67,16 +68,25 @@ adminMediaRoutes.openapi(
     request: {
       body: {
         required: true,
-        content: { 'multipart/form-data': { schema: z.object({ files: z.array(z.any().openapi({ type: 'string', format: 'binary' })) }) } },
+        content: {
+          'multipart/form-data': {
+            schema: z.object({
+              // one file or several under the same name; checked in the handler
+              files: z.any().openapi({ type: 'array', items: { type: 'string', format: 'binary' } }),
+            }),
+          },
+        },
       },
     },
     responses: { 200: json(UploadResultSchema), ...errors(401, 403, 413, 422) },
   }),
   async (c) => {
     const user = c.var.user;
-    const form = await c.req.formData().catch(() => null);
-    if (!form) throw new ApiError(422, 'validation_failed', 'Choose a photo to upload.');
-    const files = form.getAll('files').filter((f): f is File => typeof f === 'object' && f !== null && 'arrayBuffer' in f && (f as File).size > 0);
+    // the request validator has already read the form; parseBody returns that same parsed copy
+    const form = await c.req.parseBody({ all: true });
+    const files = [form.files ?? []]
+      .flat()
+      .filter((f): f is File => typeof f === 'object' && f !== null && 'arrayBuffer' in f && (f as File).size > 0);
     if (!files.length) throw new ApiError(422, 'validation_failed', 'Choose a photo to upload.');
     if (files.length > MAX_FILES) throw new ApiError(422, 'validation_failed', `Upload up to ${MAX_FILES} photos at a time.`);
 

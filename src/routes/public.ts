@@ -1,13 +1,22 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { eq } from 'drizzle-orm';
+import { asc, eq, max } from 'drizzle-orm';
 import { db, schema } from '../db';
 import { env } from '../env';
 import { runInBackground } from '../lib/background';
 import { ApiError, invalid } from '../lib/errors';
 import { recordError } from '../lib/error-report';
 import { clientIp, rateLimit } from '../lib/rate-limit';
+import { fieldErrors } from '../lib/validation';
 import { body, errors, json, router } from '../openapi/route';
-import { ListsSchema, OkMessageSchema, PublicProductSchema, SettingsSchema, SiteSchema, SlugParam } from '../openapi/schemas';
+import {
+  ListsSchema,
+  OkMessageSchema,
+  PublicProductSchema,
+  SettingsSchema,
+  SiteSchema,
+  SitemapSchema,
+  SlugParam,
+} from '../openapi/schemas';
 import { getLists, getProduct, getProducts, getPublicSettings, getSettings, getSiteContent } from '../services/data';
 import { sendAutoReply, sendEnquiryAlert } from '../services/mail';
 
@@ -19,12 +28,24 @@ export const publicRoutes = router();
 const tags = ['Public'];
 
 publicRoutes.openapi(
-  createRoute({ method: 'get', path: '/site', tags, summary: 'All page content and the home-page layout', responses: { 200: json(SiteSchema) } }),
+  createRoute({
+    method: 'get',
+    path: '/site',
+    tags,
+    summary: 'All page content and the home-page layout',
+    responses: { 200: json(SiteSchema) },
+  }),
   async (c) => c.json((await getSiteContent()) as unknown as z.infer<typeof SiteSchema>, 200),
 );
 
 publicRoutes.openapi(
-  createRoute({ method: 'get', path: '/products', tags, summary: 'Published products, in catalog order', responses: { 200: json(z.array(PublicProductSchema)) } }),
+  createRoute({
+    method: 'get',
+    path: '/products',
+    tags,
+    summary: 'Published products, in catalog order',
+    responses: { 200: json(z.array(PublicProductSchema)) },
+  }),
   async (c) => c.json(await getProducts(), 200),
 );
 
@@ -45,13 +66,50 @@ publicRoutes.openapi(
 );
 
 publicRoutes.openapi(
-  createRoute({ method: 'get', path: '/lists', tags, summary: 'Coffee origins, tea grades and the buyer FAQ', responses: { 200: json(ListsSchema) } }),
+  createRoute({
+    method: 'get',
+    path: '/lists',
+    tags,
+    summary: 'Coffee origins, tea grades and the buyer FAQ',
+    responses: { 200: json(ListsSchema) },
+  }),
   async (c) => c.json(await getLists(), 200),
 );
 
 publicRoutes.openapi(
-  createRoute({ method: 'get', path: '/settings', tags, summary: 'Contact details and social links', responses: { 200: json(SettingsSchema) } }),
+  createRoute({
+    method: 'get',
+    path: '/settings',
+    tags,
+    summary: 'Contact details and social links',
+    responses: { 200: json(SettingsSchema) },
+  }),
   async (c) => c.json(await getPublicSettings(), 200),
+);
+
+publicRoutes.openapi(
+  createRoute({
+    method: 'get',
+    path: '/sitemap',
+    tags,
+    summary: 'Last-changed dates for sitemap.xml: website content overall, and each published product',
+    responses: { 200: json(SitemapSchema) },
+  }),
+  async (c) => {
+    const p = schema.products;
+    const [[content], products] = await Promise.all([
+      db.select({ at: max(schema.siteContent.updatedAt) }).from(schema.siteContent),
+      db
+        .select({ slug: p.slug, at: p.updatedAt })
+        .from(p)
+        .where(eq(p.published, true))
+        .orderBy(asc(p.direction), asc(p.sortOrder), asc(p.id)),
+    ]);
+    return c.json(
+      { content: content?.at?.toISOString() ?? null, products: products.map((r) => ({ slug: r.slug, at: r.at?.toISOString() ?? null })) },
+      200,
+    );
+  },
 );
 
 /* ── Forms ───────────────────────────────────────────── */
@@ -127,12 +185,21 @@ publicRoutes.openapi(
     const limit = await rateLimit(`enquiry:${visitor}`, 5, 10 * 60 * 1000);
     if (!limit.ok) {
       c.header('Retry-After', String(limit.retryAfter));
-      throw new ApiError(429, 'rate_limited', `Too many requests. Please try again in ${Math.ceil(limit.retryAfter / 60)} minutes, or email us directly.`);
+      throw new ApiError(
+        429,
+        'rate_limited',
+        `Too many requests. Please try again in ${Math.ceil(limit.retryAfter / 60)} minutes, or email us directly.`,
+      );
     }
 
     const [row] = await db
       .insert(schema.enquiries)
-      .values({ ...parsed.data, email: parsed.data.email.toLowerCase(), ip: visitor, userAgent: (c.req.header('user-agent') || '').slice(0, 300) })
+      .values({
+        ...parsed.data,
+        email: parsed.data.email.toLowerCase(),
+        ip: visitor,
+        userAgent: (c.req.header('user-agent') || '').slice(0, 300),
+      })
       .returning();
 
     // email the trade team and the buyer after the response is sent
@@ -197,7 +264,10 @@ const ReportBody = z
     stack: z.string().max(6000).optional(),
     detail: z.string().max(6000).optional(),
     path: z.string().max(500).optional(),
-    source: z.enum(['browser', 'server']).optional().openapi({ description: '"server" only with Authorization: Bearer <REVALIDATE_SECRET>' }),
+    source: z
+      .enum(['browser', 'server'])
+      .optional()
+      .openapi({ description: '"server" only with Authorization: Bearer <REVALIDATE_SECRET>' }),
   })
   .openapi('ErrorReportInput');
 
@@ -208,17 +278,40 @@ publicRoutes.openapi(
     tags,
     summary: 'Report an error seen in a browser, or on the website server',
     description: 'Shown in the admin under System. The website server reports its own errors with the shared secret.',
-    request: body(ReportBody),
+    request: {
+      body: {
+        // not "required": the JSON validator would otherwise reject text/plain bodies before the handler reads them
+        required: false,
+        // text/plain too: navigator.sendBeacon cannot set a JSON content type
+        content: {
+          'application/json': { schema: ReportBody },
+          'text/plain': { schema: z.string().openapi({ description: 'The same JSON object, sent as text' }) },
+        },
+      },
+    },
     responses: { 204: { description: 'Recorded' }, ...errors(422, 429) },
   }),
   async (c) => {
-    const input = c.req.valid('json');
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(await c.req.text());
+    } catch {
+      // handled below
+    }
+    const parsed = ReportBody.safeParse(raw);
+    if (!parsed.success) throw invalid(fieldErrors(parsed.error), 'Please check the highlighted fields.');
+    const input = parsed.data;
     const fromServer = input.source === 'server' && c.req.header('authorization') === `Bearer ${env.REVALIDATE_SECRET}`;
     if (!fromServer) {
       const limit = await rateLimit(`report:${ip(c.req.raw.headers)}`, 20, 10 * 60 * 1000);
       if (!limit.ok) throw new ApiError(429, 'rate_limited', 'Too many reports.');
     }
-    await recordError({ source: fromServer ? 'server' : 'browser', message: input.message, detail: input.detail ?? input.stack ?? '', path: input.path ?? '' });
+    await recordError({
+      source: fromServer ? 'server' : 'browser',
+      message: input.message,
+      detail: input.detail ?? input.stack ?? '',
+      path: input.path ?? '',
+    });
     return c.body(null, 204);
   },
 );

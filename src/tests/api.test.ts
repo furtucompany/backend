@@ -193,3 +193,72 @@ describe('roles', () => {
     expect(log.items[0]).toMatchObject({ action: 'Edited website content' });
   });
 });
+
+describe('website helpers', () => {
+  it('gives sitemap dates for published products only', async () => {
+    await db.insert(schema.products).values([
+      { name: 'Washed coffee', slug: 'washed', direction: 'export', category: 'Coffee', published: true },
+      { name: 'Hidden', slug: 'hidden', direction: 'export', category: 'Coffee', published: false },
+    ]);
+    const r = (await call('GET', '/v1/sitemap', { origin: null })).json as { content: string | null; products: { slug: string; at: string }[] };
+    expect(r.products.map((p) => p.slug)).toEqual(['washed']);
+    expect(r.products[0].at).toMatch(/^\d{4}-\d\d-\d\dT/);
+  });
+
+  it('accepts error reports sent by navigator.sendBeacon (JSON as text/plain)', async () => {
+    const res = await app.request('/v1/reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8', Origin: 'http://localhost:3100', 'X-Forwarded-For': freshIp() },
+      body: JSON.stringify({ message: 'TypeError: beacon test', path: '/coffee/12' }),
+    });
+    expect(res.status).toBe(204);
+    const [row] = await db.select().from(schema.errorLog).where(eq(schema.errorLog.message, 'TypeError: beacon test'));
+    expect(row).toMatchObject({ source: 'browser', path: '/coffee/:id' });
+  });
+
+  it('marks a report as from the server only with the shared secret', async () => {
+    const send = (auth?: string) =>
+      app.request('/v1/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': freshIp(), ...(auth ? { Authorization: auth } : {}) },
+        body: JSON.stringify({ message: `server test ${auth ? 'signed' : 'unsigned'}`, source: 'server' }),
+      });
+    expect((await send('Bearer test-revalidate-secret-xxxxxxxx')).status).toBe(204);
+    expect((await send()).status).toBe(204);
+    const rows = await db.select().from(schema.errorLog);
+    expect(rows.find((r) => r.message === 'server test signed')?.source).toBe('server');
+    expect(rows.find((r) => r.message === 'server test unsigned')?.source).toBe('browser');
+  });
+});
+
+describe('media library', () => {
+  it('refuses to delete a photo that is still used, or one that came with the website', async () => {
+    const cookie = await signIn('admin@test.local');
+    const url = 'http://localhost:9020/test/uploads/in-use.jpg';
+    const [upload, stat] = await db
+      .insert(schema.media)
+      .values([
+        { url, name: 'in-use.jpg', size: 10, kind: 'upload' },
+        { url: '/images/coffee.jpg', name: 'coffee.jpg', size: 10, kind: 'static' },
+      ])
+      .returning();
+    await db.insert(schema.products).values({ name: 'Uses photo', slug: 'uses-photo', direction: 'export', category: 'Coffee', published: true, image: url });
+    const used = await call('DELETE', `/v1/admin/media/${upload.id}`, { cookie });
+    expect(used.status).toBe(409);
+    expect(used.json.error?.message).toContain('Product: Uses photo');
+    expect((await call('DELETE', `/v1/admin/media/${stat.id}`, { cookie })).status).toBe(409);
+    const list = (await call('GET', '/v1/admin/media', { cookie })).json as unknown as { url: string; previewUrl: string; usedIn: string[] }[];
+    expect(list.find((m) => m.url === url)?.usedIn).toEqual(['Product: Uses photo']);
+    expect(list.find((m) => m.url === '/images/coffee.jpg')?.previewUrl).toBe('http://localhost:3100/images/coffee.jpg');
+  });
+
+  it('only lets a product use a photo from the library', async () => {
+    const cookie = await signIn('editor@test.local');
+    const base = { name: 'Sesame', direction: 'export', category: 'Oilseeds', published: true };
+    const bad = await call('POST', '/v1/admin/products', { cookie, body: { ...base, image: 'https://evil.example/x.jpg' } });
+    expect(bad.status).toBe(422);
+    expect(bad.json.error?.fields).toHaveProperty('image');
+    const good = await call('POST', '/v1/admin/products', { cookie, body: { ...base, image: 'http://localhost:9020/test/uploads/a.jpg' } });
+    expect(good.status).toBe(200);
+  });
+});
