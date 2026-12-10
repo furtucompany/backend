@@ -1,0 +1,58 @@
+{
+  "name": "furtu-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Furtu API: website content, products, enquiries, staff auth, email and photos",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "build": "rm -rf dist && esbuild src/index.ts scripts/*.ts --bundle --platform=node --format=esm --target=node22 --packages=external --sourcemap --outdir=dist --outbase=. --log-level=warning",
+    "start": "sh docker-entrypoint.sh",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "openapi": "tsx scripts/export-openapi.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:studio": "drizzle-kit studio",
+    "staff": "tsx scripts/staff.ts",
+    "storage:setup": "tsx scripts/setup-storage.ts",
+    "setup": "docker compose up -d --wait && npm run db:migrate && npm run storage:setup && npm run db:seed"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1188.0",
+    "@hono/node-server": "^2.1.11",
+    "@hono/swagger-ui": "^0.6.3",
+    "@hono/zod-openapi": "^1.6.4",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.24",
+    "jose": "^6.3.1",
+    "nodemailer": "^10.6.6",
+    "postgres": "^4.3.0",
+    "qrcode": "^1.5.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
