@@ -14,6 +14,10 @@ import '../src/config/load-dotenv';
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { asc, eq, sql as dsql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import { dbSsl } from '../src/config/db-ssl';
+import * as schema from '../src/db/schema';
 
 /** 16 characters from an unambiguous alphabet (no 0/O, 1/l/I) */
 const newPassword = () => {
@@ -32,7 +36,10 @@ function usage(): never {
 
 async function main() {
   const [cmd, emailArg, name = '', role = 'admin'] = process.argv.slice(2);
-  const { db, schema, sql } = await import('../src/db');
+  // its own connection, so only DATABASE_URL (and DATABASE_SSL) are needed
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+  const sql = postgres(process.env.DATABASE_URL, { max: 1, ssl: dbSsl(), onnotice: () => {} });
+  const db = drizzle(sql, { schema });
   const u = schema.users;
   const email = emailArg?.trim().toLowerCase();
   const find = async () => {
