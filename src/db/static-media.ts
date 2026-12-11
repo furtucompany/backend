@@ -8,6 +8,7 @@ export const STATIC_MEDIA: { url: string; name: string; size: number }[] = [
   { url: '/images/jebena.jpg', name: 'jebena.jpg', size: 386925 },
   { url: '/images/port.jpg', name: 'port.jpg', size: 522573 },
   { url: '/images/slide-coffee.jpg', name: 'slide-coffee.jpg', size: 781803 },
+  { url: '/images/og-furtu.jpg', name: 'og-furtu.jpg', size: 118515 },
   { url: '/images/slide-food.jpg', name: 'slide-food.jpg', size: 370831 },
   { url: '/images/slide-tea.jpg', name: 'slide-tea.jpg', size: 715290 },
   { url: '/images/tea-estate.jpg', name: 'tea-estate.jpg', size: 762739 },

@@ -15,10 +15,10 @@ export const defaults = {
   seo: {
     title: 'Furtu — Ethiopian green coffee export · Palm oil, sunflower oil and sugar import',
     description:
-      'Furtu Export and Import Food Materials Wholesale Trading PLC exports sun-dried natural and washed Ethiopian Arabica from Limu, Jimma and Nekemte, and imports palm oil, sunflower oil and sugar.',
+      'Furtu exports sun-dried natural and washed Ethiopian Arabica green coffee from Limu, Jimma and Nekemte, and imports palm oil, sunflower oil and sugar.',
     ogTitle: 'Furtu — Ethiopian green coffee from Limu, Jimma and Nekemte',
     ogDescription: 'Sun-dried natural and washed Arabica for green coffee importers, shipped from Djibouti. Palm oil, sunflower oil and sugar imported for Ethiopia.',
-    ogImage: '/images/slide-coffee.jpg',
+    ogImage: '/images/og-furtu.jpg',
     pages: {
       coffee: {
         name: 'Coffee',
