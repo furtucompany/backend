@@ -13,7 +13,7 @@ export const defaults = {
   },
 
   seo: {
-    title: 'Furtu — Ethiopian green coffee export · Palm oil, sunflower oil and sugar import',
+    title: 'Furtu — Ethiopian green coffee exporter · Limu, Jimma and Nekemte',
     description:
       'Furtu exports sun-dried natural and washed Ethiopian Arabica green coffee from Limu, Jimma and Nekemte, and imports palm oil, sunflower oil and sugar.',
     ogTitle: 'Furtu — Ethiopian green coffee from Limu, Jimma and Nekemte',
@@ -22,7 +22,7 @@ export const defaults = {
     pages: {
       coffee: {
         name: 'Coffee',
-        title: 'Ethiopian green coffee export — Limu, Jimma and Nekemte',
+        title: 'Ethiopian green coffee exporter — Limu, Jimma and Nekemte Arabica',
         description: 'Sun-dried natural and washed Arabica from Limu, Jimma and Nekemte (Wellega), grown at 1,400–2,100 m. Grades, samples and FOB Djibouti terms.',
       },
       tea: {
@@ -37,7 +37,7 @@ export const defaults = {
       },
       products: {
         name: 'Products',
-        title: 'Products — green coffee export and food import',
+        title: 'Products — Ethiopian green coffee for export, food staples import',
         description: 'Washed and sun-dried natural green coffee for export, and palm oil, sunflower oil and sugar imported for Ethiopia.',
       },
       logistics: {
