@@ -208,7 +208,7 @@ export const SECTIONS: SectionDef[] = [
   {
     key: 'coffee',
     title: 'Coffee',
-    description: 'Intro, photo and the four facts. The origins table is edited in Origins, tea & FAQ.',
+    description: 'Intro, trade name, photo and the four facts. The origins table is edited in Origins, tea & FAQ.',
     anchor: 'coffee',
     hideable: true,
     fields: [
@@ -216,6 +216,11 @@ export const SECTIONS: SectionDef[] = [
       text('label', 'Small label', { max: 60 }),
       heading,
       area('intro', 'Intro', { rows: 3, max: 600 }),
+      text('tradeLabel', 'Trade name label', { max: 40, hint: 'Shown small before the trade name, e.g. "Trade name".' }),
+      text('tradeName', 'Coffee trade name', {
+        max: 80,
+        hint: 'The name the coffee is sold under. Shown as a small line under the intro, on coffee product pages and on the 3D sack. Leave empty to hide it.',
+      }),
       ...photo(),
       group('table', 'Origins table headings', [
         text('origin', 'Origin', { max: 30 }),

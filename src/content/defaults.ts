@@ -140,7 +140,7 @@ export const defaults = {
   },
 
   hero: {
-    kicker: 'Furtu Export & Import',
+    kicker: 'Huleka Coffee Exporter',
     heading: 'From Ethiopian soil\nto your roaster.',
     sub: 'We export sun-dried natural and washed Arabica from Limu, Jimma and Nekemte, and import palm oil, sunflower oil and sugar for the Ethiopian market.',
     primaryLabel: 'Our coffees',
@@ -213,6 +213,9 @@ export const defaults = {
     heading: 'Grown high.\nTasted clean.',
     intro:
       'Ethiopia produces Arabica coffee. Grown at 1,400 to 2,100 metres, our coffees from Limu, Jimma and Nekemte are hard, dense beans with intense flavour, prepared sun-dried natural or washed.',
+    // the name Furtu's coffee is traded under: a quiet line under the intro, on coffee product pages and on the 3D sack
+    tradeLabel: 'Trade name',
+    tradeName: 'Huleka Coffee Exporter',
     image: '/images/coffee.jpg',
     alt: 'Freshly picked coffee cherries',
     facts: [
