@@ -45,7 +45,7 @@ const s = (max: number) => z.string().trim().max(max);
 
 const settingsSchema = z.object({
   email: z.email('Enter a valid email.'),
-  phone: s(40),
+  phone: s(120),
   whatsapp: z.string().trim().regex(/^\+?[\d\s-]{0,20}$/, 'Digits only, in international format.'),
   address: s(160),
   hours: s(120),

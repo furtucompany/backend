@@ -76,8 +76,8 @@ export const seedFaqs = [
 // Contact details from the company profile. EDIT in /admin/settings.
 export const seedSettings: Record<string, string> = {
   email: 'furtuexport@gmail.com',
-  phone: '+251 910 033 485',
-  whatsapp: '',
+  phone: '+251 98 999 9328, +251 91 003 3485, +251 91 189 4111',
+  whatsapp: '251989999328',
   address: 'Melka Nono, Shagar City, Oromia, Ethiopia',
   hours: '',
   notifyEmail: '',
